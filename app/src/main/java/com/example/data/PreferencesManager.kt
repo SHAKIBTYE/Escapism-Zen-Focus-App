@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -24,7 +25,12 @@ data class EscapismSettings(
     val emergencyAppPackages: Set<String> = AppCatalog.getDefaultEmergencyPackages(),
     val blockedAppPackages: Set<String> = AppCatalog.getDefaultBlockedPackages(),
     val deviceAdminEnabled: Boolean = false,
-    val accessibilityEnabled: Boolean = false
+    val accessibilityEnabled: Boolean = false,
+    val emergencyWindowsUsedThisWeek: Int = 0,
+    val lockTaskModeEnabled: Boolean = true,
+    val zeroNotificationsPolicy: Boolean = false,
+    val emergencyRepeatCallerBypass: Boolean = true,
+    val intentFrictionEnabled: Boolean = false
 )
 
 class PreferencesManager(private val context: Context) {
@@ -42,6 +48,11 @@ class PreferencesManager(private val context: Context) {
         val KEY_BLOCKED_PACKAGES = stringSetPreferencesKey("blockedAppPackages")
         val KEY_DEVICE_ADMIN_ENABLED = booleanPreferencesKey("deviceAdminEnabled")
         val KEY_ACCESSIBILITY_ENABLED = booleanPreferencesKey("accessibilityEnabled")
+        val KEY_EMERGENCY_WINDOWS_USED = intPreferencesKey("emergencyWindowsUsedThisWeek")
+        val KEY_LOCK_TASK_MODE_ENABLED = booleanPreferencesKey("lockTaskModeEnabled")
+        val KEY_ZERO_NOTIFICATIONS_POLICY = booleanPreferencesKey("zeroNotificationsPolicy")
+        val KEY_EMERGENCY_REPEAT_CALLER_BYPASS = booleanPreferencesKey("emergencyRepeatCallerBypass")
+        val KEY_INTENT_FRICTION_ENABLED = booleanPreferencesKey("intentFrictionEnabled")
     }
 
     val settingsFlow: Flow<EscapismSettings> = dataStore.data.map { prefs ->
@@ -56,7 +67,12 @@ class PreferencesManager(private val context: Context) {
             emergencyAppPackages = prefs[KEY_EMERGENCY_PACKAGES] ?: AppCatalog.getDefaultEmergencyPackages(),
             blockedAppPackages = prefs[KEY_BLOCKED_PACKAGES] ?: AppCatalog.getDefaultBlockedPackages(),
             deviceAdminEnabled = prefs[KEY_DEVICE_ADMIN_ENABLED] ?: false,
-            accessibilityEnabled = prefs[KEY_ACCESSIBILITY_ENABLED] ?: false
+            accessibilityEnabled = prefs[KEY_ACCESSIBILITY_ENABLED] ?: false,
+            emergencyWindowsUsedThisWeek = prefs[KEY_EMERGENCY_WINDOWS_USED] ?: 0,
+            lockTaskModeEnabled = prefs[KEY_LOCK_TASK_MODE_ENABLED] ?: true,
+            zeroNotificationsPolicy = prefs[KEY_ZERO_NOTIFICATIONS_POLICY] ?: false,
+            emergencyRepeatCallerBypass = prefs[KEY_EMERGENCY_REPEAT_CALLER_BYPASS] ?: true,
+            intentFrictionEnabled = prefs[KEY_INTENT_FRICTION_ENABLED] ?: false
         )
     }
 
@@ -112,6 +128,33 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setAccessibilityEnabled(enabled: Boolean) {
         dataStore.edit { it[KEY_ACCESSIBILITY_ENABLED] = enabled }
+    }
+
+    suspend fun incrementEmergencyWindowsUsedThisWeek() {
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_EMERGENCY_WINDOWS_USED] ?: 0
+            prefs[KEY_EMERGENCY_WINDOWS_USED] = current + 1
+        }
+    }
+
+    suspend fun resetEmergencyWindowsUsedThisWeek() {
+        dataStore.edit { it[KEY_EMERGENCY_WINDOWS_USED] = 0 }
+    }
+
+    suspend fun setLockTaskModeEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_LOCK_TASK_MODE_ENABLED] = enabled }
+    }
+
+    suspend fun setZeroNotificationsPolicy(enabled: Boolean) {
+        dataStore.edit { it[KEY_ZERO_NOTIFICATIONS_POLICY] = enabled }
+    }
+
+    suspend fun setEmergencyRepeatCallerBypass(enabled: Boolean) {
+        dataStore.edit { it[KEY_EMERGENCY_REPEAT_CALLER_BYPASS] = enabled }
+    }
+
+    suspend fun setIntentFrictionEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_INTENT_FRICTION_ENABLED] = enabled }
     }
 
     fun hashPin(pin: String): String {

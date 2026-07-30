@@ -182,7 +182,8 @@ fun EscapismAppNavHost(
                     viewModel.skipTask(task, reason)
                 },
                 onBannerPermissionClick = { navController.navigate(Screen.Settings.route) },
-                showPermissionWarning = showPermWarning
+                showPermissionWarning = showPermWarning,
+                recentSessions = recentSessions
             )
         }
 

@@ -116,13 +116,22 @@ fun FocusScreen(
         AlertDialog(
             onDismissRequest = { showEmergencyAppDialog = false },
             title = {
-                Text("Emergency Apps (2-Min Pause)", fontFamily = SerifFamily, fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
+                Text("Emergency Apps (In-App Access)", fontFamily = SerifFamily, fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
             },
             text = {
                 val emergencyPkgs = session?.emergencyApps ?: emptySet()
                 val emergencyAppsList = AppCatalog.curatedApps.filter { emergencyPkgs.contains(it.packageName) }
+                val used = session?.emergencyAppsUsedCount ?: 0
+                val allowed = session?.emergencyAppsAllowedCount ?: 3
                 Column {
-                    Text("Selecting an app grants a 2-minute pause. Once 2 minutes expire, Escapism will re-lock.", fontSize = 13.sp, color = DarkZenTextSecondary)
+                    Text("Select an emergency app to open it directly from within Escapism without a 2-minute timer limit. Opening emergency apps directly from your launcher will remain blocked.", fontSize = 13.sp, color = DarkZenTextSecondary)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Emergency windows used this session: $used / $allowed",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (used >= allowed) DarkZenAmber else DarkZenTextPrimary
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     if (emergencyAppsList.isEmpty()) {
                         Text("No emergency apps configured in Settings.", color = DarkZenTextSecondary)
@@ -372,7 +381,7 @@ fun FocusScreen(
                 ) {
                     Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Use emergency app (2-min pause)", fontWeight = FontWeight.Bold)
+                    Text("Open emergency app (no timer)", fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

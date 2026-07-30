@@ -1,7 +1,11 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +25,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -88,7 +95,12 @@ fun SettingsScreen(
     onToggleEmergencyApp: (String) -> Unit,
     onAddQuote: (String) -> Unit,
     onDeleteQuote: (String) -> Unit,
-    onRefreshPermissions: () -> Unit
+    onRefreshPermissions: () -> Unit,
+    onToggleLockTaskMode: (Boolean) -> Unit = {},
+    onToggleZeroNotifications: (Boolean) -> Unit = {},
+    onToggleRepeatCallerBypass: (Boolean) -> Unit = {},
+    onToggleIntentFriction: (Boolean) -> Unit = {},
+    onExportSettingsJson: () -> String = { "{}" }
 ) {
     val context = LocalContext.current
     var showPinDialog by remember { mutableStateOf(false) }
@@ -97,6 +109,10 @@ fun SettingsScreen(
     var pinError by remember { mutableStateOf<String?>(null) }
 
     var newQuoteText by remember { mutableStateOf("") }
+    var showAdbGuideDialog by remember { mutableStateOf(false) }
+    var showPrivacyNoticeDialog by remember { mutableStateOf(false) }
+    var showJsonExportDialog by remember { mutableStateOf(false) }
+    var jsonExportContent by remember { mutableStateOf("") }
 
     if (showPinDialog) {
         AlertDialog(
@@ -143,6 +159,127 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showPinDialog = false }) {
                     Text("Cancel", color = DarkZenTextSecondary)
+                }
+            },
+            containerColor = DarkZenSurface
+        )
+    }
+
+    if (showAdbGuideDialog) {
+        AlertDialog(
+            onDismissRequest = { showAdbGuideDialog = false },
+            title = { Text("ADB Device Owner Setup (Pro)", fontFamily = SerifFamily, fontWeight = FontWeight.Bold, color = DarkZenTextPrimary) },
+            text = {
+                Column {
+                    Text(
+                        "On Android 9+, OEMs (Samsung, Xiaomi, OnePlus) may restrict standard Device Admin lockNow() or kill background services. To gain true device-owner-level control like Opal / One Sec without battery killing, you can set Escapism as Device Owner via ADB:",
+                        fontSize = 13.sp,
+                        color = DarkZenTextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = DarkZenSurfaceHigh),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "adb shell dpm set-device-owner com.example/.service.EscapismDeviceAdminReceiver",
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = DarkZenAmber,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("adb command", "adb shell dpm set-device-owner com.example/.service.EscapismDeviceAdminReceiver"))
+                        Toast.makeText(context, "Command copied to clipboard", Toast.LENGTH_SHORT).show()
+                        showAdbGuideDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkZenAmber, contentColor = DarkZenBg)
+                ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Copy Command", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdbGuideDialog = false }) {
+                    Text("Close", color = DarkZenTextSecondary)
+                }
+            },
+            containerColor = DarkZenSurface
+        )
+    }
+
+    if (showPrivacyNoticeDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyNoticeDialog = false },
+            title = { Text("Accessibility Service & Privacy", fontFamily = SerifFamily, fontWeight = FontWeight.Bold, color = DarkZenTextPrimary) },
+            text = {
+                Column {
+                    Text(
+                        "Why does Escapism request Accessibility Service?\n\n" +
+                        "1. Local-Only App Interception: Escapism uses Accessibility strictly on your device to detect when a blacklisted app (social media, games, video) is opened during an active focus session.\n\n" +
+                        "2. Zero Telemetry & Offline Promise: No network calls are made. No text, passwords, or personal data are ever read, transmitted, or stored.\n\n" +
+                        "3. Battery Optimization Note: Aggressive battery savers (MIUI, OneUI) may occasionally disable Accessibility Services. If that happens, tap 'Refresh Status' in Permissions to quickly re-enable.",
+                        fontSize = 13.sp,
+                        color = DarkZenTextSecondary
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrivacyNoticeDialog = false }) {
+                    Text("Understood", color = DarkZenAmber, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = DarkZenSurface
+        )
+    }
+
+    if (showJsonExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showJsonExportDialog = false },
+            title = { Text("Backup Settings JSON", fontFamily = SerifFamily, fontWeight = FontWeight.Bold, color = DarkZenTextPrimary) },
+            text = {
+                Column {
+                    Text("Copy your local settings backup JSON below:", fontSize = 12.sp, color = DarkZenTextSecondary)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = DarkZenSurfaceHigh),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = jsonExportContent,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = DarkZenTextPrimary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Escapism Settings JSON", jsonExportContent))
+                        Toast.makeText(context, "Settings JSON copied to clipboard", Toast.LENGTH_SHORT).show()
+                        showJsonExportDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkZenAmber, contentColor = DarkZenBg)
+                ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Copy JSON", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showJsonExportDialog = false }) {
+                    Text("Close", color = DarkZenTextSecondary)
                 }
             },
             containerColor = DarkZenSurface
@@ -348,14 +485,100 @@ fun SettingsScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedButton(onClick = onRefreshPermissions, modifier = Modifier.align(Alignment.End)) {
-                            Text("Refresh Status", color = DarkZenAmber, fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { showAdbGuideDialog = true }) {
+                                    Text("ADB Guide (Pro)", color = DarkZenTextPrimary, fontSize = 11.sp)
+                                }
+                                OutlinedButton(onClick = { showPrivacyNoticeDialog = true }) {
+                                    Text("Why Accessibility?", color = DarkZenTextPrimary, fontSize = 11.sp)
+                                }
+                            }
+                            OutlinedButton(onClick = onRefreshPermissions) {
+                                Text("Refresh", color = DarkZenAmber, fontSize = 11.sp)
+                            }
                         }
                     }
                 }
             }
 
-            // 5. PERSONAL QUOTES SECTION
+            // 5. LOCKING MODE, SAFETY & INTENT FRICTION
+            item {
+                SectionHeader(icon = Icons.Default.Tune, title = "LOCKING MODE, SAFETY & INTENT FRICTION")
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(colors = CardDefaults.cardColors(containerColor = DarkZenSurface), modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Screen Pinning Mode (Lock Task)", fontWeight = FontWeight.SemiBold, color = DarkZenTextPrimary)
+                                Text("Supported Android 9+ lock avoiding aggressive OEM battery kills", fontSize = 11.sp, color = DarkZenTextSecondary)
+                            }
+                            Switch(
+                                checked = settings.lockTaskModeEnabled,
+                                onCheckedChange = onToggleLockTaskMode,
+                                colors = SwitchDefaults.colors(checkedThumbColor = DarkZenAmber, checkedTrackColor = DarkZenAmber.copy(alpha = 0.4f))
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Zero Notifications Policy", fontWeight = FontWeight.SemiBold, color = DarkZenTextPrimary)
+                                Text("Suppress incoming alerts during focus sessions", fontSize = 11.sp, color = DarkZenTextSecondary)
+                            }
+                            Switch(
+                                checked = settings.zeroNotificationsPolicy,
+                                onCheckedChange = onToggleZeroNotifications,
+                                colors = SwitchDefaults.colors(checkedThumbColor = DarkZenAmber, checkedTrackColor = DarkZenAmber.copy(alpha = 0.4f))
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Emergency Repeat-Caller Bypass", fontWeight = FontWeight.SemiBold, color = DarkZenTextPrimary)
+                                Text("Let callers through if they call twice within 3 minutes", fontSize = 11.sp, color = DarkZenTextSecondary)
+                            }
+                            Switch(
+                                checked = settings.emergencyRepeatCallerBypass,
+                                onCheckedChange = onToggleRepeatCallerBypass,
+                                colors = SwitchDefaults.colors(checkedThumbColor = DarkZenAmber, checkedTrackColor = DarkZenAmber.copy(alpha = 0.4f))
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Intent Friction Mode", fontWeight = FontWeight.SemiBold, color = DarkZenTextPrimary)
+                                Text("10s mindful breathing pause screen before opening borderline apps", fontSize = 11.sp, color = DarkZenTextSecondary)
+                            }
+                            Switch(
+                                checked = settings.intentFrictionEnabled,
+                                onCheckedChange = onToggleIntentFriction,
+                                colors = SwitchDefaults.colors(checkedThumbColor = DarkZenAmber, checkedTrackColor = DarkZenAmber.copy(alpha = 0.4f))
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 6. PERSONAL QUOTES SECTION
             item {
                 SectionHeader(icon = Icons.Default.FormatQuote, title = "YOUR PERSONAL FOCUS QUOTES")
                 Spacer(modifier = Modifier.height(8.dp))
@@ -410,13 +633,39 @@ fun SettingsScreen(
                 }
             }
 
-            // 6. ABOUT SECTION
+            // 7. BACKUP & EXPORT SETTINGS SECTION
+            item {
+                SectionHeader(icon = Icons.Default.ContentCopy, title = "BACKUP & EXPORT SETTINGS (LOCAL JSON)")
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(colors = CardDefaults.cardColors(containerColor = DarkZenSurface), modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Offline JSON Settings Backup", fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
+                            Text("Copy blocklists & quotes as JSON across reinstalls without server sync", fontSize = 11.sp, color = DarkZenTextSecondary)
+                        }
+                        OutlinedButton(onClick = {
+                            jsonExportContent = onExportSettingsJson()
+                            showJsonExportDialog = true
+                        }) {
+                            Text("Export JSON", color = DarkZenAmber)
+                        }
+                    }
+                }
+            }
+
+            // 8. ABOUT SECTION
             item {
                 SectionHeader(icon = Icons.Default.Info, title = "ABOUT ESCAPISM")
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(colors = CardDefaults.cardColors(containerColor = DarkZenSurface), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Escapism • v1.0 Production Release", fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
+                        Text("Escapism • v1.1.0 (Offline Solitude Shield)", fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "100% offline-first Android focus app. No server, no accounts, no telemetry, no cloud sync. Your data never leaves this device.",

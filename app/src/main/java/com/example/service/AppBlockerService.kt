@@ -26,20 +26,20 @@ class AppBlockerService : AccessibilityService() {
             return
         }
 
-        // 2. Check if focus session is active
-        val session = FocusState.current() ?: return
+        // 2. Check if focus session is active (or restore after reboot/process kill)
+        val session = FocusState.current() ?: FocusState.restoreIfActive(this) ?: return
         if (!FocusState.isSessionActive()) return
 
-        // 3. Check if we are currently in an emergency pause window (2-min pause)
+        // 3. Check if we are currently in an emergency pause window
         if (FocusState.isPaused()) {
             return
         }
 
-        // 4. Check if package is blocked or not explicitly allowed
-        val isEmergency = session.emergencyApps.contains(pkgName)
+        // 4. Check if package is an emergency app explicitly opened from inside the app
+        val isEmergency = session.emergencyApps.contains(pkgName) && FocusState.isEmergencyAppAllowedFromApp(pkgName)
         val isBlocked = session.blockedApps.contains(pkgName)
 
-        if (isBlocked || !isEmergency) {
+        if (isBlocked && !isEmergency) {
             // Block launch! Return user to focus screen and re-lock phone
             vibrateBlockFeedback()
 

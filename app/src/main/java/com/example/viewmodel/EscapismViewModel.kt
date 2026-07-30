@@ -168,7 +168,11 @@ class EscapismViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun pauseEmergencyApp(pkg: String) {
-        FocusState.pause(2 * 60 * 1000L) // 2 minutes pause
+        FocusState.allowEmergencyApp(pkg) // Allow opening from within app without 2-min floating timer
+        FocusState.incrementEmergencyAppsUsed(getApplication<Application>())
+        viewModelScope.launch {
+            prefsManager.incrementEmergencyWindowsUsedThisWeek()
+        }
         try {
             val pm = getApplication<Application>().packageManager
             val intent = pm.getLaunchIntentForPackage(pkg)
@@ -274,6 +278,56 @@ class EscapismViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             prefsManager.deleteCustomQuote(quote)
         }
+    }
+
+    fun setLockTaskModeEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsManager.setLockTaskModeEnabled(enabled)
+        }
+    }
+
+    fun setZeroNotificationsPolicy(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsManager.setZeroNotificationsPolicy(enabled)
+        }
+    }
+
+    fun setEmergencyRepeatCallerBypass(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsManager.setEmergencyRepeatCallerBypass(enabled)
+        }
+    }
+
+    fun setIntentFrictionEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsManager.setIntentFrictionEnabled(enabled)
+        }
+    }
+
+    fun resetEmergencyWindowsUsedThisWeek() {
+        viewModelScope.launch {
+            prefsManager.resetEmergencyWindowsUsedThisWeek()
+        }
+    }
+
+    fun exportSettingsJson(): String {
+        val s = settings.value
+        return """
+        {
+          "version": "1.1.0",
+          "username": "${s.username}",
+          "soundType": "${s.soundType}",
+          "vibrationEnabled": ${s.vibrationEnabled},
+          "deviceAdminEnabled": ${s.deviceAdminEnabled},
+          "lockTaskModeEnabled": ${s.lockTaskModeEnabled},
+          "zeroNotificationsPolicy": ${s.zeroNotificationsPolicy},
+          "emergencyRepeatCallerBypass": ${s.emergencyRepeatCallerBypass},
+          "intentFrictionEnabled": ${s.intentFrictionEnabled},
+          "customQuotesCount": ${s.customQuotes.size},
+          "emergencyPackagesCount": ${s.emergencyAppPackages.size},
+          "blockedPackagesCount": ${s.blockedAppPackages.size}
+        }
+        """.trimIndent()
     }
 
     private fun seedDefaultTasksIfEmpty() {

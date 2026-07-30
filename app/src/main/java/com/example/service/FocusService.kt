@@ -105,7 +105,18 @@ class FocusService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        when (intent?.action) {
+        if (intent == null || intent.action == null) {
+            val restored = FocusState.restoreIfActive(this)
+            if (restored != null) {
+                startForeground(NOTIFICATION_ID, buildNotification("Focus Session Active", "${restored.taskTitle} (${restored.totalDurationMin} min)", "focus", restored.taskId))
+                startWatchdogTimer(restored.taskId, restored.taskTitle, restored.totalDurationMin, restored.startTimeMillis)
+                EscapismDeviceAdminReceiver.lockNow(this)
+            } else {
+                stopSelf()
+            }
+            return START_STICKY
+        }
+        when (intent.action) {
             ACTION_ALARM_FIRED -> {
                 val taskId = intent.getStringExtra(EXTRA_TASK_ID) ?: ""
                 val title = intent.getStringExtra(EXTRA_TASK_TITLE) ?: "Focus Task"
@@ -156,7 +167,7 @@ class FocusService : Service() {
                         emergencyApps = prefs.emergencyAppPackages,
                         blockedApps = prefs.blockedAppPackages
                     )
-                    FocusState.startSession(session)
+                    FocusState.startSession(session, this@FocusService)
 
                     // Immediately lock phone screen!
                     EscapismDeviceAdminReceiver.lockNow(this@FocusService)
@@ -168,7 +179,7 @@ class FocusService : Service() {
                 stopSelf()
             }
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private fun startWatchdogTimer(taskId: String, title: String, duration: Int, startTime: Long) {
@@ -193,7 +204,7 @@ class FocusService : Service() {
     }
 
     private suspend fun handleFocusCompleted(taskId: String, title: String, duration: Int, startTime: Long) {
-        FocusState.endSession()
+        FocusState.endSession(this@FocusService)
         SoundPlayer.playAlarmSound("gentle", durationSec = 4) // Victory chime
 
         // Record completed session in Room DB

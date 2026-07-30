@@ -26,6 +26,9 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Schedule
@@ -67,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.TaskEntity
+import com.example.data.SessionEntity
 import com.example.ui.theme.DarkZenAmber
 import com.example.ui.theme.DarkZenBg
 import com.example.ui.theme.DarkZenBlue
@@ -96,7 +100,8 @@ fun HomeScreen(
     onCompleteEarlyClick: (TaskEntity) -> Unit,
     onSkipTaskClick: (TaskEntity, String) -> Unit,
     onBannerPermissionClick: () -> Unit,
-    showPermissionWarning: Boolean
+    showPermissionWarning: Boolean,
+    recentSessions: List<SessionEntity> = emptyList()
 ) {
     val dailyQuote = remember { Quotes.getRandomQuote("focus") }
     var taskToSkip by remember { mutableStateOf<TaskEntity?>(null) }
@@ -442,6 +447,11 @@ fun HomeScreen(
                 }
             }
 
+            // Day's Focus Sessions Summary (Completed vs. Abandoned from Room DB)
+            item {
+                DailyFocusSessionSummaryCard(recentSessions = recentSessions)
+            }
+
             // Today Section
             val filteredTodayTasks = if (selectedHour24 != null) {
                 todayTasks.filter { task ->
@@ -711,3 +721,142 @@ private fun QuoteCard(quote: Quote) {
         }
     }
 }
+
+@Composable
+private fun DailyFocusSessionSummaryCard(recentSessions: List<SessionEntity>) {
+    val todaySessions = remember(recentSessions) {
+        recentSessions.filter { TimeUtil.isToday(it.startedAt) }
+    }
+    val completedCount = todaySessions.count { !it.earlyUnlock }
+    val abandonedCount = todaySessions.count { it.earlyUnlock }
+    val totalToday = todaySessions.size
+    val consistencyRate = if (totalToday > 0) (completedCount * 100) / totalToday else 0
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = DarkZenSurface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Timer,
+                        contentDescription = "Session Summary",
+                        tint = DarkZenAmber,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "TODAY'S FOCUS CONSISTENCY",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkZenAmber
+                    )
+                }
+                Text(
+                    text = if (totalToday > 0) "$consistencyRate% Consistent" else "No Sessions Yet",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (consistencyRate >= 80) DarkZenGreen else if (totalToday == 0) DarkZenTextSecondary else DarkZenAmber
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Completed Sessions Pill/Card
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = DarkZenGreen.copy(alpha = 0.15f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = "Completed",
+                            tint = DarkZenGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "$completedCount Completed",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = DarkZenTextPrimary
+                            )
+                            Text(
+                                text = "Full focus goals",
+                                fontSize = 10.sp,
+                                color = DarkZenTextSecondary
+                            )
+                        }
+                    }
+                }
+
+                // Abandoned Sessions Pill/Card
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (abandonedCount > 0) DarkZenRed.copy(alpha = 0.15f) else DarkZenSurfaceHigh
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Cancel,
+                            contentDescription = "Abandoned",
+                            tint = if (abandonedCount > 0) DarkZenRed else DarkZenTextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "$abandonedCount Abandoned",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = DarkZenTextPrimary
+                            )
+                            Text(
+                                text = "Early termination",
+                                fontSize = 10.sp,
+                                color = DarkZenTextSecondary
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (totalToday > 0) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = when {
+                        abandonedCount == 0 && completedCount > 0 -> "🔥 Zero abandoned sessions today! Pristine discipline."
+                        consistencyRate >= 80 -> "✨ Strong focus rhythm today. Stay consistent!"
+                        else -> "💡 Try shorter sessions to reduce early terminations."
+                    },
+                    fontSize = 11.sp,
+                    color = DarkZenTextSecondary
+                )
+            }
+        }
+    }
+}
+

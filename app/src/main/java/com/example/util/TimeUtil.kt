@@ -85,6 +85,10 @@ object TimeUtil {
         return dateFormat.format(cal.time)
     }
 
+    fun isToday(timestamp: Long): Boolean {
+        return dateFormat.format(Date(timestamp)) == getTodayString()
+    }
+
     fun calculateTimeSavedMinutes(totalFocusMinutes: Int): Int {
         // As per PRD: total focused minutes * 2, on the assumption that every focused minute replaces ~2 mins of distraction
         return totalFocusMinutes * 2
