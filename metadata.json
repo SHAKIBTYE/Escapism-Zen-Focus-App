@@ -1,0 +1,8 @@
+{
+  "name": "Escapism",
+  "description": "100% offline Android focus app to save time and avoid distractions with task scheduling, phone lock, emergency pauses, streaks, and reading goals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
