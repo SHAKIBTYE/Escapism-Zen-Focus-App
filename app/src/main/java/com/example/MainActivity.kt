@@ -322,6 +322,7 @@ fun EscapismAppNavHost(
 
         // 8. SETTINGS SCREEN
         composable(Screen.Settings.route) {
+            val context = androidx.compose.ui.platform.LocalContext.current
             SettingsScreen(
                 settings = settings,
                 deviceAdminGranted = deviceAdminGranted,
@@ -344,7 +345,10 @@ fun EscapismAppNavHost(
                 },
                 onAddQuote = { quote -> viewModel.addCustomQuote(quote) },
                 onDeleteQuote = { quote -> viewModel.deleteCustomQuote(quote) },
-                onRefreshPermissions = { viewModel.checkPermissions() }
+                onRefreshPermissions = { viewModel.checkPermissions() },
+                onExportData = { uri -> 
+                    viewModel.exportData(context, uri, onSuccess = {}, onError = {})
+                }
             )
         }
 

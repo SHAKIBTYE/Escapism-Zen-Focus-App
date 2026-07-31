@@ -101,6 +101,7 @@ fun SettingsScreen(
     onToggleZeroNotifications: (Boolean) -> Unit = {},
     onToggleRepeatCallerBypass: (Boolean) -> Unit = {},
     onToggleIntentFriction: (Boolean) -> Unit = {},
+    onExportData: (android.net.Uri) -> Unit = {},
     onExportSettingsJson: () -> String = { "{}" }
 ) {
     val context = LocalContext.current
@@ -114,6 +115,14 @@ fun SettingsScreen(
     var showPrivacyNoticeDialog by remember { mutableStateOf(false) }
     var showJsonExportDialog by remember { mutableStateOf(false) }
     var jsonExportContent by remember { mutableStateOf("") }
+    
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            onExportData(uri)
+        }
+    }
 
     if (showPinDialog) {
         AlertDialog(
@@ -670,12 +679,11 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Offline JSON Settings Backup", fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
-                            Text("Copy blocklists & quotes as JSON across reinstalls without server sync", fontSize = 11.sp, color = DarkZenTextSecondary)
+                            Text("Offline Data Backup", fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
+                            Text("Export all tasks, sessions, journals, and settings to a JSON file", fontSize = 11.sp, color = DarkZenTextSecondary)
                         }
                         OutlinedButton(onClick = {
-                            jsonExportContent = onExportSettingsJson()
-                            showJsonExportDialog = true
+                            exportLauncher.launch("escapism_backup.json")
                         }) {
                             Text("Export JSON", color = DarkZenAmber)
                         }
