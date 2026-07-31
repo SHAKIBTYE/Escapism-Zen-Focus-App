@@ -61,6 +61,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE completed = 1")
     fun getCompletedTasksFlow(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM tasks WHERE completed = 0 AND skipped = 0")
+    suspend fun getActiveTasks(): List<TaskEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTask(task: TaskEntity)
 

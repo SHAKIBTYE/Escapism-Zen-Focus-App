@@ -112,6 +112,7 @@ fun EscapismAppNavHost(
     val activeSession by viewModel.activeFocusSession.collectAsState()
     val deviceAdminGranted by viewModel.deviceAdminGranted.collectAsState()
     val accessibilityGranted by viewModel.accessibilityGranted.collectAsState()
+    val dndGranted by viewModel.dndGranted.collectAsState()
 
     val streak = TimeUtil.calculateStreak(allSessions)
     val totalFocusMin = allSessions.sumOf { it.actualMin }
@@ -146,6 +147,7 @@ fun EscapismAppNavHost(
             OnboardingScreen(
                 deviceAdminGranted = deviceAdminGranted,
                 accessibilityGranted = accessibilityGranted,
+                dndGranted = dndGranted,
                 onRefreshPermissions = { viewModel.checkPermissions() },
                 onCompleteOnboarding = { username, pin, hint, emergencyPkgs, blockedPkgs ->
                     viewModel.setUsername(username)
@@ -302,6 +304,16 @@ fun EscapismAppNavHost(
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Complete.route) { inclusive = true }
                     }
+                },
+                onAddExtraTime = { extraMins ->
+                    if (task != null) {
+                        viewModel.addExtraTimeAndRestart(task, extraMins)
+                    } else {
+                        viewModel.startFocusSession(taskId, title, extraMins)
+                    }
+                    navController.navigate(Screen.Focus.route) {
+                        popUpTo(Screen.Complete.route) { inclusive = true }
+                    }
                 }
             )
         }
@@ -312,6 +324,7 @@ fun EscapismAppNavHost(
                 settings = settings,
                 deviceAdminGranted = deviceAdminGranted,
                 accessibilityGranted = accessibilityGranted,
+                dndGranted = dndGranted,
                 onBack = { navController.popBackStack() },
                 onChangePin = { pin, hint -> viewModel.setPin(pin, hint) },
                 onChangeSoundType = { sound -> viewModel.setSoundType(sound) },

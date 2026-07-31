@@ -66,6 +66,7 @@ import com.example.ui.theme.SerifFamily
 fun OnboardingScreen(
     deviceAdminGranted: Boolean,
     accessibilityGranted: Boolean,
+    dndGranted: Boolean,
     onRefreshPermissions: () -> Unit,
     onCompleteOnboarding: (username: String, pin: String, hint: String, emergencyPackages: Set<String>, blockedPackages: Set<String>) -> Unit
 ) {
@@ -111,6 +112,7 @@ fun OnboardingScreen(
                 2 -> StepPermissions(
                     deviceAdminGranted = deviceAdminGranted,
                     accessibilityGranted = accessibilityGranted,
+                    dndGranted = dndGranted,
                     onEnableDeviceAdmin = {
                         val intent = Intent(Settings.ACTION_SECURITY_SETTINGS)
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -120,6 +122,13 @@ fun OnboardingScreen(
                         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         context.startActivity(intent)
+                    },
+                    onEnableDnd = {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                            val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                        }
                     },
                     onRefresh = onRefreshPermissions
                 )
@@ -251,8 +260,10 @@ private fun StepWelcome() {
 private fun StepPermissions(
     deviceAdminGranted: Boolean,
     accessibilityGranted: Boolean,
+    dndGranted: Boolean,
     onEnableDeviceAdmin: () -> Unit,
     onEnableAccessibility: () -> Unit,
+    onEnableDnd: () -> Unit,
     onRefresh: () -> Unit
 ) {
     Column(
@@ -268,7 +279,7 @@ private fun StepPermissions(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "To lock your phone and block distracting apps, Escapism requires two system permissions.",
+            text = "To lock your phone and block distracting apps, Escapism requires three system permissions.",
             color = DarkZenTextSecondary,
             fontSize = 14.sp
         )
@@ -290,6 +301,16 @@ private fun StepPermissions(
             description = "Intercepts distracting app launches (Instagram, YouTube) and returns you to focus. Never reads text or screen content.",
             granted = accessibilityGranted,
             onEnable = onEnableAccessibility
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Do Not Disturb Card
+        PermissionCard(
+            title = "3. Do Not Disturb (Focus Mode)",
+            description = "Allows Escapism to silence calls and notifications while you are focused.",
+            granted = dndGranted,
+            onEnable = onEnableDnd
         )
 
         Spacer(modifier = Modifier.height(24.dp))

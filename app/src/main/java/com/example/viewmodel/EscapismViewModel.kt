@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.text.TextUtils
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppCatalog
@@ -63,6 +64,9 @@ class EscapismViewModel(application: Application) : AndroidViewModel(application
     private val _accessibilityGranted = MutableStateFlow(false)
     val accessibilityGranted: StateFlow<Boolean> = _accessibilityGranted
 
+    private val _dndGranted = MutableStateFlow(false)
+    val dndGranted: StateFlow<Boolean> = _dndGranted
+
     init {
         checkPermissions()
         // Ensure default reading / activity tasks are available if DB is brand new
@@ -76,6 +80,10 @@ class EscapismViewModel(application: Application) : AndroidViewModel(application
 
         val isAccess = isAccessibilityServiceEnabled(context, AppBlockerService::class.java)
         _accessibilityGranted.value = isAccess
+
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val isDnd = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) nm.isNotificationPolicyAccessGranted else true
+        _dndGranted.value = isDnd
 
         viewModelScope.launch {
             prefsManager.setDeviceAdminEnabled(isAdmin)
@@ -211,13 +219,27 @@ class EscapismViewModel(application: Application) : AndroidViewModel(application
         FocusService.startFocus(getApplication(), taskId, taskTitle, durationMin)
     }
 
+    fun addExtraTimeAndRestart(task: TaskEntity, extraMin: Int) {
+        viewModelScope.launch {
+            val updated = task.copy(
+                completed = false,
+                durationMin = task.durationMin + extraMin
+            )
+            db.taskDao().updateTask(updated)
+            AlarmScheduler.schedule(getApplication(), updated)
+        }
+        startFocusSession(task.id, task.title, extraMin)
+    }
+
     fun pauseEmergencyApp(pkg: String) {
-        FocusState.allowEmergencyApp(pkg) // Allow opening from within app without 2-min floating timer
+        FocusState.allowEmergencyApp(pkg)
+        FocusState.pause(120_000L) // Start 2-minute emergency window timer
         FocusState.incrementEmergencyAppsUsed(getApplication<Application>())
         viewModelScope.launch {
             prefsManager.incrementEmergencyWindowsUsedThisWeek()
         }
         try {
+            Toast.makeText(getApplication(), "⏰ Emergency App Window: 2-Minute Timer Started!", Toast.LENGTH_LONG).show()
             val pm = getApplication<Application>().packageManager
             val intent = pm.getLaunchIntentForPackage(pkg)
             if (intent != null) {

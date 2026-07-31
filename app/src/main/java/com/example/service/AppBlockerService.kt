@@ -30,20 +30,29 @@ class AppBlockerService : AccessibilityService() {
         val session = FocusState.current() ?: FocusState.restoreIfActive(this) ?: return
         if (!FocusState.isSessionActive()) return
 
-        // 3. Check if we are currently in an emergency pause window
+        val isEmergency = session.emergencyApps.contains(pkgName)
+
+        // 3. Check if we are currently in an emergency pause window (2-minute timer)
         if (FocusState.isPaused()) {
-            return
+            // During an emergency pause, ONLY emergency apps are allowed! Block all other non-emergency apps.
+            if (isEmergency) {
+                return
+            }
         }
 
-        // 4. Check if package is an emergency app explicitly opened from inside the app
-        val isEmergency = session.emergencyApps.contains(pkgName) && FocusState.isEmergencyAppAllowedFromApp(pkgName)
+        // 4. Check if package is an emergency app explicitly allowed from inside the app
+        val isEmergencyAllowed = isEmergency && FocusState.isEmergencyAppAllowedFromApp(pkgName)
+        if (isEmergencyAllowed) {
+            return
+        }
 
         val shouldBlock = if (session.isOnline) {
             // Online mode: strict allowlist model (block if not in onlineAllowedApps and not emergency)
             !session.onlineAllowedApps.contains(pkgName) && !isEmergency
         } else {
-            // Offline mode: explicit blocklist check (block if in blockedApps and not emergency)
-            session.blockedApps.contains(pkgName) && !isEmergency
+            // Offline mode (Phone Locked): strict lock model.
+            // Block EVERY app (including launcher/homescreen and non-emergency apps) so user cannot leave Zen mode.
+            !isEmergency
         }
 
         if (shouldBlock) {

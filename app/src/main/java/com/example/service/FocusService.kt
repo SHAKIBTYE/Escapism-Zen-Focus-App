@@ -266,6 +266,7 @@ class FocusService : Service() {
         if (task != null) {
             db.taskDao().updateTask(task.copy(completed = true, completedAt = System.currentTimeMillis()))
         }
+        com.example.worker.FocusNotificationWorker.cancelForTask(this, taskId)
 
         val completedIntent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

@@ -88,6 +88,7 @@ fun SettingsScreen(
     settings: EscapismSettings,
     deviceAdminGranted: Boolean,
     accessibilityGranted: Boolean,
+    dndGranted: Boolean,
     onBack: () -> Unit,
     onChangePin: (pin: String, hint: String) -> Unit,
     onChangeSoundType: (String) -> Unit,
@@ -481,6 +482,29 @@ fun SettingsScreen(
                                     val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     context.startActivity(intent)
+                                }
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("Do Not Disturb (Focus Mode)", fontWeight = FontWeight.Bold, color = DarkZenTextPrimary)
+                                Text("Silences calls/notifications during focus", fontSize = 11.sp, color = DarkZenTextSecondary)
+                            }
+                            Text(
+                                text = if (dndGranted) "✓ Granted" else "⚠️ Required",
+                                color = if (dndGranted) DarkZenGreen else DarkZenRed,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable {
+                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                                        val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        context.startActivity(intent)
+                                    }
                                 }
                             )
                         }

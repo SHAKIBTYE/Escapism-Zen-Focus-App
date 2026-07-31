@@ -25,6 +25,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +47,7 @@ import com.example.ui.theme.DarkZenAmber
 import com.example.ui.theme.DarkZenBg
 import com.example.ui.theme.DarkZenGreen
 import com.example.ui.theme.DarkZenSurface
+import com.example.ui.theme.DarkZenSurfaceHigh
 import com.example.ui.theme.DarkZenTextPrimary
 import com.example.ui.theme.DarkZenTextSecondary
 import com.example.ui.theme.SerifFamily
@@ -58,10 +60,13 @@ fun CompleteScreen(
     durationMin: Int,
     totalFocusMin: Int,
     streak: Int,
-    onBackToHome: () -> Unit
+    onBackToHome: () -> Unit,
+    onAddExtraTime: ((Int) -> Unit)? = null
 ) {
     val quote = remember { Quotes.getRandomQuote("completion") }
     var visible by remember { mutableStateOf(false) }
+    var showExtraTimeOptions by remember { mutableStateOf(false) }
+    var taskMarkedDone by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
@@ -174,6 +179,90 @@ fun CompleteScreen(
                             color = DarkZenTextPrimary
                         )
                         Text("Total Focus Time", fontSize = 12.sp, color = DarkZenTextSecondary)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Task Verification & Add Extra Time Section
+            Card(
+                colors = CardDefaults.cardColors(containerColor = DarkZenSurfaceHigh),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Is '${taskTitle}' fully completed?",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = DarkZenTextPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (!taskMarkedDone) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Button(
+                                onClick = { taskMarkedDone = true; showExtraTimeOptions = false },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = DarkZenGreen,
+                                    contentColor = DarkZenBg
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("✅ Completed", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+
+                            OutlinedButton(
+                                onClick = { showExtraTimeOptions = !showExtraTimeOptions },
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("➕ Need Extra Time", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DarkZenAmber)
+                            }
+                        }
+
+                        if (showExtraTimeOptions) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                "Select extra time to add & resume Zen Focus:",
+                                fontSize = 12.sp,
+                                color = DarkZenTextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                listOf(15, 30, 60).forEach { addMins ->
+                                    Button(
+                                        onClick = { onAddExtraTime?.invoke(addMins) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = DarkZenAmber,
+                                            contentColor = DarkZenBg
+                                        ),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("+${addMins}m", fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "🎉 Awesome! Task marked completed.",
+                            color = DarkZenGreen,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
                     }
                 }
             }

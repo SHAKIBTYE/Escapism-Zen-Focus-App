@@ -93,4 +93,39 @@ object TimeUtil {
         // As per PRD: total focused minutes * 2, on the assumption that every focused minute replaces ~2 mins of distraction
         return totalFocusMinutes * 2
     }
+
+    fun getTimeUntilString(date: String, time: String): String {
+        try {
+            val parts = time.split(":")
+            if (parts.size != 2) return ""
+            val hour = parts[0].toIntOrNull() ?: return ""
+            val min = parts[1].toIntOrNull() ?: return ""
+
+            val cal = Calendar.getInstance()
+            val dateParts = date.split("-")
+            if (dateParts.size == 3) {
+                cal.set(Calendar.YEAR, dateParts[0].toInt())
+                cal.set(Calendar.MONTH, dateParts[1].toInt() - 1)
+                cal.set(Calendar.DAY_OF_MONTH, dateParts[2].toInt())
+            }
+            cal.set(Calendar.HOUR_OF_DAY, hour)
+            cal.set(Calendar.MINUTE, min)
+            cal.set(Calendar.SECOND, 0)
+
+            val diffMillis = cal.timeInMillis - System.currentTimeMillis()
+            if (diffMillis <= 0) {
+                return "Ready now"
+            }
+            val totalMins = (diffMillis / 60000L).toInt()
+            val hrs = totalMins / 60
+            val mins = totalMins % 60
+            return when {
+                hrs > 0 && mins > 0 -> "in ${hrs} hrs ${mins} mins • still ${hrs} hrs left"
+                hrs > 0 -> "in ${hrs} hrs • still ${hrs} hrs left"
+                else -> "in ${mins} mins left"
+            }
+        } catch (e: Exception) {
+            return ""
+        }
+    }
 }

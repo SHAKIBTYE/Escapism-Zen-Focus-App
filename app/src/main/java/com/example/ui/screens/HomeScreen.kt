@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -214,29 +215,33 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_escapism_logo),
                             contentDescription = "Escapism Logo",
                             modifier = Modifier.size(36.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Column {
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = TimeUtil.getGreeting(username),
                                 fontFamily = SerifFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
-                                color = DarkZenTextPrimary
+                                color = DarkZenTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Save time. Avoid distractions.",
                                 fontSize = 12.sp,
-                                color = DarkZenTextSecondary
+                                color = DarkZenTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    Row {
+                    Row(horizontalArrangement = Arrangement.End) {
                         IconButton(onClick = onCalendarClick, modifier = Modifier.testTag("calendar_button")) {
                             Icon(Icons.Default.CalendarToday, contentDescription = "Calendar", tint = DarkZenTextSecondary)
                         }
@@ -615,10 +620,18 @@ fun TaskCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            val timeUntil = remember(task.date, task.time) {
+                                TimeUtil.getTimeUntilString(task.date, task.time)
+                            }
+                            val timeText = if (timeUntil.isNotBlank() && !task.completed && !task.skipped) {
+                                "⏰ Alarm ${task.time} (${timeUntil}) • ${task.durationMin} min"
+                            } else {
+                                "⏰ ${task.time} • ${task.durationMin} min"
+                            }
                             Text(
-                                text = "⏰ ${task.time} • ${task.durationMin} min",
+                                text = timeText,
                                 fontSize = 12.sp,
-                                color = DarkZenTextSecondary
+                                color = if (timeUntil.isNotBlank() && !task.completed && !task.skipped) DarkZenAmber else DarkZenTextSecondary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Box(

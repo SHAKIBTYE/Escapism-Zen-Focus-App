@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AppCatalog
 import com.example.service.FocusSession
+import com.example.service.FocusState
 import com.example.ui.theme.DarkZenAmber
 import com.example.ui.theme.DarkZenBg
 import com.example.ui.theme.DarkZenRed
@@ -94,6 +95,21 @@ fun FocusScreen(
     // Blinking sequential motivating focus quote every 5 mins (12 quotes in 60 mins)
     var quoteIndex by remember { mutableStateOf(0) }
     var currentQuote by remember { mutableStateOf(Quotes.getSequentialFocusQuote(quoteIndex)) }
+    var emergencyTimeRemainingSec by remember { mutableStateOf(0L) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val pausedUntil = FocusState.pausedUntilMillis
+            val now = System.currentTimeMillis()
+            if (now < pausedUntil) {
+                emergencyTimeRemainingSec = (pausedUntil - now) / 1000L
+            } else {
+                emergencyTimeRemainingSec = 0L
+            }
+            delay(1000L)
+        }
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             delay(300000L) // 5 minutes (300,000 ms = 12 quotes per 60 min session)
@@ -276,19 +292,29 @@ fun FocusScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             // Top Indicator
+            val isEmergencyActive = emergencyTimeRemainingSec > 0L
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
-                    .background(DarkZenSurface)
+                    .background(if (isEmergencyActive) DarkZenRed.copy(alpha = 0.2f) else DarkZenSurface)
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Icon(Icons.Default.Lock, contentDescription = null, tint = DarkZenAmber, modifier = Modifier.size(16.dp))
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = if (isEmergencyActive) DarkZenRed else DarkZenAmber,
+                    modifier = Modifier.size(16.dp)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Phone locked • Emergency apps ready",
+                    text = if (isEmergencyActive) {
+                        "⚠️ Emergency Window Active • ${TimeUtil.formatSecondsToMmSs(emergencyTimeRemainingSec)} left"
+                    } else {
+                        "Phone locked • Emergency apps ready"
+                    },
                     fontSize = 12.sp,
-                    color = DarkZenAmber,
+                    color = if (isEmergencyActive) DarkZenRed else DarkZenAmber,
                     fontWeight = FontWeight.Bold
                 )
             }

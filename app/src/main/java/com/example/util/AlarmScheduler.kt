@@ -9,6 +9,7 @@ import android.util.Log
 import com.example.data.AppDatabase
 import com.example.data.TaskEntity
 import com.example.service.AlarmReceiver
+import com.example.worker.FocusNotificationWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -83,6 +84,8 @@ object AlarmScheduler {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to schedule alarm", e)
         }
+
+        FocusNotificationWorker.scheduleForTask(context, task, triggerTime)
     }
 
     fun cancel(context: Context, taskId: String) {
@@ -110,16 +113,19 @@ object AlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(reminderPendingIntent)
+
+        FocusNotificationWorker.cancelForTask(context, taskId)
     }
 
     fun rescheduleAll(context: Context) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val db = AppDatabase.getDatabase(context)
-                val today = TimeUtil.getTodayString()
-                val tomorrow = TimeUtil.getTomorrowString()
-                val tasks = db.taskDao().getTasksForDateFlow(today)
-                // In BootReceiver we call rescheduleAll
+                val activeTasks = db.taskDao().getActiveTasks()
+                activeTasks.forEach { task ->
+                    schedule(context, task)
+                }
+                Log.d(TAG, "Rescheduled ${activeTasks.size} active tasks with alarms and WorkManager notifications")
             } catch (e: Exception) {
                 Log.e(TAG, "Error rescheduling alarms", e)
             }
