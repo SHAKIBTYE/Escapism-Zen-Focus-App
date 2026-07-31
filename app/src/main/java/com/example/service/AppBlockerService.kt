@@ -37,10 +37,17 @@ class AppBlockerService : AccessibilityService() {
 
         // 4. Check if package is an emergency app explicitly opened from inside the app
         val isEmergency = session.emergencyApps.contains(pkgName) && FocusState.isEmergencyAppAllowedFromApp(pkgName)
-        val isBlocked = session.blockedApps.contains(pkgName)
 
-        if (isBlocked && !isEmergency) {
-            // Block launch! Return user to focus screen and re-lock phone
+        val shouldBlock = if (session.isOnline) {
+            // Online mode: strict allowlist model (block if not in onlineAllowedApps and not emergency)
+            !session.onlineAllowedApps.contains(pkgName) && !isEmergency
+        } else {
+            // Offline mode: explicit blocklist check (block if in blockedApps and not emergency)
+            session.blockedApps.contains(pkgName) && !isEmergency
+        }
+
+        if (shouldBlock) {
+            // Block launch! Return user to focus screen
             vibrateBlockFeedback()
 
             val focusIntent = Intent(this, MainActivity::class.java).apply {
@@ -50,8 +57,10 @@ class AppBlockerService : AccessibilityService() {
             }
             startActivity(focusIntent)
 
-            // Re-lock device
-            EscapismDeviceAdminReceiver.lockNow(this)
+            // Re-lock device only in offline mode
+            if (!session.isOnline) {
+                EscapismDeviceAdminReceiver.lockNow(this)
+            }
         }
     }
 

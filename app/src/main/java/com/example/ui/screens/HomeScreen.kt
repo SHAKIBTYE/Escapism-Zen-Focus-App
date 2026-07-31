@@ -101,7 +101,8 @@ fun HomeScreen(
     onSkipTaskClick: (TaskEntity, String) -> Unit,
     onBannerPermissionClick: () -> Unit,
     showPermissionWarning: Boolean,
-    recentSessions: List<SessionEntity> = emptyList()
+    recentSessions: List<SessionEntity> = emptyList(),
+    onCalendarClick: () -> Unit = {}
 ) {
     val dailyQuote = remember { Quotes.getRandomQuote("focus") }
     var taskToSkip by remember { mutableStateOf<TaskEntity?>(null) }
@@ -236,6 +237,9 @@ fun HomeScreen(
                         }
                     }
                     Row {
+                        IconButton(onClick = onCalendarClick, modifier = Modifier.testTag("calendar_button")) {
+                            Icon(Icons.Default.CalendarToday, contentDescription = "Calendar", tint = DarkZenTextSecondary)
+                        }
                         IconButton(onClick = onStatsClick, modifier = Modifier.testTag("stats_button")) {
                             Icon(Icons.Default.BarChart, contentDescription = "Stats", tint = DarkZenTextSecondary)
                         }
@@ -560,7 +564,7 @@ private fun StatCard(
 }
 
 @Composable
-private fun TaskCard(
+fun TaskCard(
     task: TaskEntity,
     onStartNow: () -> Unit,
     onCompleteEarly: () -> Unit,

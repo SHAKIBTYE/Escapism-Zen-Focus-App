@@ -16,7 +16,9 @@ data class FocusSession(
     val emergencyApps: Set<String>,
     val blockedApps: Set<String>,
     val emergencyAppsAllowedCount: Int = 3,
-    val emergencyAppsUsedCount: Int = 0
+    val emergencyAppsUsedCount: Int = 0,
+    val isOnline: Boolean = false,
+    val onlineAllowedApps: Set<String> = emptySet()
 )
 
 object FocusState {
@@ -67,6 +69,8 @@ object FocusState {
             .putInt("emergencyAppsUsedCount", session.emergencyAppsUsedCount)
             .putStringSet("emergencyApps", session.emergencyApps)
             .putStringSet("blockedApps", session.blockedApps)
+            .putBoolean("isOnline", session.isOnline)
+            .putStringSet("onlineAllowedApps", session.onlineAllowedApps)
             .apply()
     }
 
@@ -92,7 +96,9 @@ object FocusState {
                 emergencyApps = prefs.getStringSet("emergencyApps", emptySet<String>()) ?: emptySet<String>(),
                 blockedApps = prefs.getStringSet("blockedApps", emptySet<String>()) ?: emptySet<String>(),
                 emergencyAppsAllowedCount = prefs.getInt("emergencyAppsAllowedCount", 3),
-                emergencyAppsUsedCount = prefs.getInt("emergencyAppsUsedCount", 0)
+                emergencyAppsUsedCount = prefs.getInt("emergencyAppsUsedCount", 0),
+                isOnline = prefs.getBoolean("isOnline", false),
+                onlineAllowedApps = prefs.getStringSet("onlineAllowedApps", emptySet<String>()) ?: emptySet<String>()
             )
             startSession(session, context = null)
             return session

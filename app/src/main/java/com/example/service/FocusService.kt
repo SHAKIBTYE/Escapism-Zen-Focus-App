@@ -32,6 +32,32 @@ class FocusService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var timerJob: Job? = null
+    private var previousInterruptionFilter: Int? = null
+
+    private fun enableDndIfGranted() {
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm.isNotificationPolicyAccessGranted) {
+                previousInterruptionFilter = nm.currentInterruptionFilter
+                nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
+            }
+        } catch (e: Exception) {
+            // Ignore DND permission / SecurityException errors
+        }
+    }
+
+    private fun restoreDndIfGranted() {
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm.isNotificationPolicyAccessGranted) {
+                previousInterruptionFilter?.let { prev ->
+                    nm.setInterruptionFilter(prev)
+                }
+            }
+        } catch (e: Exception) {
+            // Ignore DND errors
+        }
+    }
 
     companion object {
         const val ACTION_ALARM_FIRED = "com.example.action.ALARM_FIRED"
@@ -110,7 +136,10 @@ class FocusService : Service() {
             if (restored != null) {
                 startForeground(NOTIFICATION_ID, buildNotification("Focus Session Active", "${restored.taskTitle} (${restored.totalDurationMin} min)", "focus", restored.taskId))
                 startWatchdogTimer(restored.taskId, restored.taskTitle, restored.totalDurationMin, restored.startTimeMillis)
-                EscapismDeviceAdminReceiver.lockNow(this)
+                enableDndIfGranted()
+                if (!restored.isOnline) {
+                    EscapismDeviceAdminReceiver.lockNow(this)
+                }
             } else {
                 stopSelf()
             }
@@ -153,6 +182,11 @@ class FocusService : Service() {
 
                 serviceScope.launch(Dispatchers.IO) {
                     val prefs = PreferencesManager(this@FocusService).settingsFlow.first()
+                    val db = AppDatabase.getDatabase(this@FocusService)
+                    val task = db.taskDao().getTaskById(taskId)
+                    val isOnline = task?.isOnline ?: false
+                    val onlineAllowedApps = task?.onlineAllowedApps ?: emptySet()
+
                     val startTime = System.currentTimeMillis()
                     val durationMillis = duration * 60 * 1000L
                     val endTime = startTime + durationMillis
@@ -165,12 +199,17 @@ class FocusService : Service() {
                         endTimeMillis = endTime,
                         remainingSeconds = duration * 60L,
                         emergencyApps = prefs.emergencyAppPackages,
-                        blockedApps = prefs.blockedAppPackages
+                        blockedApps = prefs.blockedAppPackages,
+                        isOnline = isOnline,
+                        onlineAllowedApps = onlineAllowedApps
                     )
                     FocusState.startSession(session, this@FocusService)
+                    enableDndIfGranted()
 
-                    // Immediately lock phone screen!
-                    EscapismDeviceAdminReceiver.lockNow(this@FocusService)
+                    // Immediately lock phone screen ONLY for offline tasks!
+                    if (!isOnline) {
+                        EscapismDeviceAdminReceiver.lockNow(this@FocusService)
+                    }
 
                     startWatchdogTimer(taskId, title, duration, startTime)
                 }
@@ -298,6 +337,7 @@ class FocusService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        restoreDndIfGranted()
         serviceScope.cancel()
         timerJob?.cancel()
         SoundPlayer.stop()

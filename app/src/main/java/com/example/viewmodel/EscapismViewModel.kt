@@ -3,12 +3,15 @@ package com.example.viewmodel
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import android.text.TextUtils
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppCatalog
 import com.example.data.AppDatabase
+import com.example.data.CatalogApp
 import com.example.data.EscapismSettings
 import com.example.data.JournalEntity
 import com.example.data.PreferencesManager
@@ -21,6 +24,7 @@ import com.example.service.FocusSession
 import com.example.service.FocusState
 import com.example.util.AlarmScheduler
 import com.example.util.TimeUtil
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -102,20 +106,60 @@ class EscapismViewModel(application: Application) : AndroidViewModel(application
         time: String,
         durationMin: Int,
         priority: String,
-        isToday: Boolean
+        date: String,
+        isOnline: Boolean = false,
+        onlineAllowedApps: Set<String> = emptySet()
     ) {
         viewModelScope.launch {
-            val dateStr = if (isToday) TimeUtil.getTodayString() else TimeUtil.getTomorrowString()
             val task = TaskEntity(
                 title = title.trim(),
                 time = time,
                 durationMin = durationMin,
                 priority = priority,
-                date = dateStr
+                date = date,
+                isOnline = isOnline,
+                onlineAllowedApps = onlineAllowedApps
             )
             db.taskDao().insertTask(task)
             AlarmScheduler.schedule(getApplication(), task)
         }
+    }
+
+    fun addTask(
+        title: String,
+        time: String,
+        durationMin: Int,
+        priority: String,
+        isToday: Boolean
+    ) {
+        val dateStr = if (isToday) TimeUtil.getTodayString() else TimeUtil.getTomorrowString()
+        addTask(title, time, durationMin, priority, dateStr, false, emptySet())
+    }
+
+    fun getInstalledLaunchableApps(): List<CatalogApp> {
+        val pm = getApplication<Application>().packageManager
+        val intent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, 0)
+        }
+        return resolveInfos.mapNotNull { info ->
+            val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            val name = info.loadLabel(pm).toString()
+            CatalogApp(pkg, name, "online", 0)
+        }.distinctBy { it.packageName }.sortedBy { it.displayName }
+    }
+
+    fun getTasksForDateFlow(dateStr: String): Flow<List<TaskEntity>> {
+        return db.taskDao().getTasksForDateFlow(dateStr)
+    }
+
+    fun getTasksBetweenDatesFlow(startStr: String, endStr: String): Flow<List<TaskEntity>> {
+        return db.taskDao().getTasksBetweenDatesFlow(startStr, endStr)
     }
 
     fun completeTaskEarly(task: TaskEntity) {

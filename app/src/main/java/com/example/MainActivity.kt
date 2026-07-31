@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -22,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.service.FocusService
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.AddTaskScreen
+import com.example.ui.screens.CalendarScreen
 import com.example.ui.screens.AlarmScreen
 import com.example.ui.screens.CompleteScreen
 import com.example.ui.screens.FocusScreen
@@ -183,17 +185,56 @@ fun EscapismAppNavHost(
                 },
                 onBannerPermissionClick = { navController.navigate(Screen.Settings.route) },
                 showPermissionWarning = showPermWarning,
-                recentSessions = recentSessions
+                recentSessions = recentSessions,
+                onCalendarClick = { navController.navigate(Screen.Calendar.route) }
             )
         }
 
         // 4. ADD TASK SCREEN (with reading goals & offline activities)
         composable(Screen.AddTask.route) {
+            val installedApps = remember { viewModel.getInstalledLaunchableApps() }
             AddTaskScreen(
                 onBack = { navController.popBackStack() },
-                onSaveTask = { title, time, durationMin, priority, isToday ->
-                    viewModel.addTask(title, time, durationMin, priority, isToday)
+                installedApps = installedApps,
+                initialDate = null,
+                onSaveTask = { title, time, durationMin, priority, date, isOnline, onlineAllowedApps ->
+                    viewModel.addTask(title, time, durationMin, priority, date, isOnline, onlineAllowedApps)
                     navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Screen.AddTaskForDate.route) { backStackEntry ->
+            val dateParam = backStackEntry.arguments?.getString("date")
+            val installedApps = remember { viewModel.getInstalledLaunchableApps() }
+            AddTaskScreen(
+                onBack = { navController.popBackStack() },
+                installedApps = installedApps,
+                initialDate = dateParam,
+                onSaveTask = { title, time, durationMin, priority, date, isOnline, onlineAllowedApps ->
+                    viewModel.addTask(title, time, durationMin, priority, date, isOnline, onlineAllowedApps)
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // 4b. CALENDAR SCREEN
+        composable(Screen.Calendar.route) {
+            CalendarScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel,
+                onStartNowClick = { task ->
+                    viewModel.startFocusSession(task.id, task.title, task.durationMin)
+                    navController.navigate(Screen.Focus.createRoute(task.id))
+                },
+                onCompleteEarlyClick = { task ->
+                    viewModel.completeTaskEarly(task)
+                },
+                onSkipTaskClick = { task, reason ->
+                    viewModel.skipTask(task, reason)
+                },
+                onAddTaskForDate = { dateStr ->
+                    navController.navigate(Screen.AddTaskForDate.createRoute(dateStr))
                 }
             )
         }
