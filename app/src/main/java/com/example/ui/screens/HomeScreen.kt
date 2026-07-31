@@ -54,6 +54,14 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material.icons.filled.History
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +102,7 @@ fun HomeScreen(
     tasksDoneCount: Int,
     todayTasks: List<TaskEntity>,
     tomorrowTasks: List<TaskEntity>,
+    allTasks: List<TaskEntity>,
     onAddTaskClick: () -> Unit,
     onStatsClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -108,6 +117,9 @@ fun HomeScreen(
     val dailyQuote = remember { Quotes.getRandomQuote("focus") }
     var taskToSkip by remember { mutableStateOf<TaskEntity?>(null) }
     var skipReasonText by remember { mutableStateOf("") }
+    
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val coroutineScope = rememberCoroutineScope()
 
     var currentTime24h by remember { mutableStateOf("") }
     var currentDateCal by remember { mutableStateOf("") }
@@ -186,7 +198,21 @@ fun HomeScreen(
         )
     }
 
-    Scaffold(
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerContainerColor = DarkZenSurface,
+                modifier = Modifier.width(320.dp)
+            ) {
+                HistorySidebar(
+                    allTasks = allTasks,
+                    onClose = { coroutineScope.launch { drawerState.close() } }
+                )
+            }
+        }
+    ) {
+        Scaffold(
         containerColor = DarkZenBg,
         floatingActionButton = {
             FloatingActionButton(
@@ -242,6 +268,9 @@ fun HomeScreen(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.End) {
+                        IconButton(onClick = { coroutineScope.launch { drawerState.open() } }, modifier = Modifier.testTag("history_button")) {
+                            Icon(Icons.Default.History, contentDescription = "History", tint = DarkZenTextSecondary)
+                        }
                         IconButton(onClick = onCalendarClick, modifier = Modifier.testTag("calendar_button")) {
                             Icon(Icons.Default.CalendarToday, contentDescription = "Calendar", tint = DarkZenTextSecondary)
                         }
@@ -532,6 +561,7 @@ fun HomeScreen(
             }
         }
     }
+}
 }
 
 @Composable
@@ -877,3 +907,130 @@ private fun DailyFocusSessionSummaryCard(recentSessions: List<SessionEntity>) {
     }
 }
 
+
+@Composable
+fun HistorySidebar(allTasks: List<TaskEntity>, onClose: () -> Unit) {
+    var searchQuery by remember { mutableStateOf("") }
+    
+    val doneTasks = remember(allTasks) {
+        allTasks.filter { it.completed || it.skipped }
+    }
+    
+    val filteredTasks = remember(doneTasks, searchQuery) {
+        if (searchQuery.isBlank()) doneTasks
+        else doneTasks.filter { it.date.contains(searchQuery, ignoreCase = true) || it.title.contains(searchQuery, ignoreCase = true) }
+    }
+    
+    val groupedTasks = remember(filteredTasks) {
+        filteredTasks.groupBy { it.date }.toSortedMap(reverseOrder())
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Task History",
+                fontFamily = SerifFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = DarkZenTextPrimary
+            )
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.Cancel, contentDescription = "Close", tint = DarkZenTextSecondary)
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text("Search by date (YYYY-MM-DD) or title", fontSize = 13.sp) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = DarkZenTextPrimary,
+                unfocusedTextColor = DarkZenTextPrimary,
+                focusedBorderColor = DarkZenAmber,
+                unfocusedBorderColor = DarkZenSurfaceHigh
+            )
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(color = DarkZenSurfaceHigh)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (groupedTasks.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = "No history found.",
+                    color = DarkZenTextSecondary,
+                    fontSize = 14.sp
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                groupedTasks.forEach { (date, tasks) ->
+                    item {
+                        Text(
+                            text = date,
+                            fontWeight = FontWeight.Bold,
+                            color = DarkZenAmber,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
+                    items(tasks) { task ->
+                        HistoryTaskItem(task = task)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryTaskItem(task: TaskEntity) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = DarkZenSurfaceHigh),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (task.completed) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                contentDescription = if (task.completed) "Completed" else "Skipped",
+                tint = if (task.completed) DarkZenGreen else DarkZenRed,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = DarkZenTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${task.time} • ${task.durationMin} min",
+                    fontSize = 12.sp,
+                    color = DarkZenTextSecondary
+                )
+            }
+        }
+    }
+}

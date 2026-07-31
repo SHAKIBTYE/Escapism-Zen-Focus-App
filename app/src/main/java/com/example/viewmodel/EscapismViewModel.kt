@@ -53,6 +53,9 @@ class EscapismViewModel(application: Application) : AndroidViewModel(application
     val allSessions: StateFlow<List<SessionEntity>> = db.sessionDao().getAllSessionsFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val allTasks: StateFlow<List<TaskEntity>> = db.taskDao().getAllTasksFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val todayJournal: StateFlow<JournalEntity?> = db.journalDao().getJournalForDateFlow(TimeUtil.getTodayString())
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 

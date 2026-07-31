@@ -108,6 +108,7 @@ fun EscapismAppNavHost(
     val tomorrowTasks by viewModel.tomorrowTasks.collectAsState()
     val recentSessions by viewModel.recentSessions.collectAsState()
     val allSessions by viewModel.allSessions.collectAsState()
+    val allTasks by viewModel.allTasks.collectAsState()
     val todayJournal by viewModel.todayJournal.collectAsState()
     val activeSession by viewModel.activeFocusSession.collectAsState()
     val deviceAdminGranted by viewModel.deviceAdminGranted.collectAsState()
@@ -172,6 +173,7 @@ fun EscapismAppNavHost(
                 tasksDoneCount = tasksDoneCount,
                 todayTasks = todayTasks,
                 tomorrowTasks = tomorrowTasks,
+                allTasks = allTasks,
                 onAddTaskClick = { navController.navigate(Screen.AddTask.route) },
                 onStatsClick = { navController.navigate(Screen.Stats.route) },
                 onSettingsClick = { navController.navigate(Screen.Settings.route) },
