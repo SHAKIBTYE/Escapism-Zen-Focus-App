@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,13 +51,17 @@ fun SplashScreen(
         label = "splashAlpha"
     )
 
+    val currentOnboardingComplete by rememberUpdatedState(onboardingComplete)
+    val currentOnNavigateToHome by rememberUpdatedState(onNavigateToHome)
+    val currentOnNavigateToOnboarding by rememberUpdatedState(onNavigateToOnboarding)
+
     LaunchedEffect(Unit) {
         visible = true
         delay(5000L) // Exactly 5000ms hold as per PRD
-        if (onboardingComplete) {
-            onNavigateToHome()
+        if (currentOnboardingComplete) {
+            currentOnNavigateToHome()
         } else {
-            onNavigateToOnboarding()
+            currentOnNavigateToOnboarding()
         }
     }
 
