@@ -10,11 +10,32 @@
 ---
 
 ## 📦 Instant Download (Ready-to-Install APK)
-
 An official, pre-compiled Android APK is included directly in this repository for immediate installation:
 - **Direct Download (APK)**: [Download Escapism-Zen-Focus-App.apk (v1.0.0)](https://github.com/SHAKIBTYE/Escapism-Zen-Focus-App/releases/download/v1.0.0/Escapism-Zen-Focus-App.apk)
 - **All Releases**: [GitHub Releases Page](https://github.com/SHAKIBTYE/Escapism-Zen-Focus-App/releases)
 - **Compatibility**: Android 8.0 (API 26) and above, fully optimized for edge-to-edge Android 14+ displays.
+
+---
+
+## 📦 Packages & Dependencies Used
+- **Jetpack Compose** (Material 3, UI, Tooling, Extended Icons)
+- **AndroidX Navigation Compose** (Type-safe routing)
+- **AndroidX Room** (Local Database Persistence)
+- **AndroidX DataStore** (Preferences & Settings Management)
+- **AndroidX WorkManager** (Background jobs & Notification Scheduling)
+- **Kotlinx Coroutines** (Asynchronous flow & logic)
+- **Retrofit & OkHttp** (Networking & API connections)
+- **Moshi** (JSON Serialization)
+- **Firebase AI & App Check** (Cloud services)
+
+## 🔄 Recent Updates & Changelog
+### v1.0.1
+- **Do Not Disturb (DND) Integration**: Added permission requests and automated Do Not Disturb logic during active focus sessions to silence incoming calls and notifications.
+- **Add Extra Time Feature**: Implemented functionality to seamlessly add extra time (+15m, +30m, +60m) upon completing a task directly from the completion screen.
+- **Emergency Mode Timer Fixes**: Addressed issues with emergency timer overlaps and precise durations.
+- **Onboarding Flow Fix**: Resolved a stale state bug on the splash screen that was causing the onboarding flow to repeat on app restart.
+- **UI & Layout Enhancements**: Improved the home screen layout for better text truncation, visual alignment, and restored the missing Settings button.
+- **Settings Enhancements**: Included status indicator and toggle option for the Do Not Disturb permission within the Settings screen.
 
 ---
 
@@ -46,7 +67,6 @@ An official, pre-compiled Android APK is included directly in this repository fo
 ---
 
 ## 🎨 Design System: Dark Zen Aesthetic
-
 Escapism features a bespoke **Dark Zen Theme** designed to minimize eye strain and promote calm concentration:
 - **Charcoal & Slate Canvases**: Deep `#0F1115` background paired with subtle surface layers.
 - **Warm Amber Accents**: Restrained `#E5A93C` highlights for active timers and primary actions.
@@ -55,12 +75,11 @@ Escapism features a bespoke **Dark Zen Theme** designed to minimize eye strain a
 ---
 
 ## 🛠️ Architecture & Tech Stack
-
 - **Language**: Kotlin (100%)
 - **UI Framework**: Jetpack Compose (Material 3 Design System)
 - **Asynchrony**: Kotlin Coroutines & `StateFlow`
 - **Background Processing**: Android Foreground Services (`FocusService`, `AppBlockerService`)
-- **System Integration**:
+- **System Integration**: 
   - `AccessibilityService` for application monitoring & shielding
   - `DevicePolicyManager` (`EscapismDeviceAdminReceiver`) for screen locking
   - `AlarmManager` (Exact alarms & 5-minute pre-alarms)
@@ -69,7 +88,6 @@ Escapism features a bespoke **Dark Zen Theme** designed to minimize eye strain a
 ---
 
 ## 🚀 Building from Source
-
 1. **Clone the Repository**:
    ```bash
    git clone https://github.com/SHAKIBTYE/Escapism-Zen-Focus-App.git
@@ -87,7 +105,6 @@ Escapism features a bespoke **Dark Zen Theme** designed to minimize eye strain a
 ---
 
 ## 🔐 Required Permissions Explained
-
 To deliver its powerful focus features, Escapism requests:
 - **Accessibility Service (`AppBlockerService`)**: Used exclusively locally on your device to detect when a blacklisted application is opened during an active focus session and display the focus overlay.
 - **Device Admin (`EscapismDeviceAdminReceiver`)**: Used exclusively to turn off/lock the physical screen when a focus timer starts.
@@ -98,5 +115,4 @@ To deliver its powerful focus features, Escapism requests:
 ---
 
 ## 📄 License
-
 This project is open-source under the [MIT License](LICENSE).
