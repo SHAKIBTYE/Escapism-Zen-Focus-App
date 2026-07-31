@@ -356,6 +356,7 @@ fun EscapismAppNavHost(
                 tasksDoneCount = tasksDoneCount,
                 timeSavedMin = timeSavedMin,
                 recentSessions = recentSessions,
+                allTasks = allTasks,
                 todayJournal = todayJournal,
                 onBack = { navController.popBackStack() },
                 onSaveJournal = { text, rating -> viewModel.saveJournal(text, rating) }

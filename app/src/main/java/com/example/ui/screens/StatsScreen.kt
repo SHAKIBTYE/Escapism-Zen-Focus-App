@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.JournalEntity
 import com.example.data.SessionEntity
+import com.example.data.TaskEntity
 import com.example.ui.theme.DarkZenAmber
 import com.example.ui.theme.DarkZenBg
 import com.example.ui.theme.DarkZenGreen
@@ -74,6 +76,7 @@ fun StatsScreen(
     tasksDoneCount: Int,
     timeSavedMin: Int,
     recentSessions: List<SessionEntity>,
+    allTasks: List<TaskEntity>,
     todayJournal: JournalEntity?,
     onBack: () -> Unit,
     onSaveJournal: (text: String, rating: Int) -> Unit
@@ -208,6 +211,13 @@ fun StatsScreen(
                         }
                     }
                 }
+            }
+            
+            // Weekly Task Trend Chart
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                WeeklyTrendChart(allTasks)
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             // Nightly Reflection Journal
@@ -380,6 +390,81 @@ private fun StatBox(
                 fontSize = 11.sp,
                 color = DarkZenTextSecondary
             )
+        }
+    }
+}
+
+@Composable
+private fun WeeklyTrendChart(allTasks: List<TaskEntity>) {
+    // Generate the last 7 days
+    val calendar = Calendar.getInstance()
+    val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val displayFormat = SimpleDateFormat("EE", Locale.getDefault())
+    
+    val days = (6 downTo 0).map { i ->
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, -i)
+        val dateStr = dateFormat.format(cal.time)
+        val displayStr = displayFormat.format(cal.time)
+        
+        // Calculate completed tasks for that day
+        val completedMin = allTasks.filter { it.date == dateStr && it.completed }.sumOf { it.durationMin }
+        Pair(displayStr, completedMin)
+    }
+    
+    val maxMin = days.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+    
+    Card(
+        colors = CardDefaults.cardColors(containerColor = DarkZenSurface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Text(
+                text = "WEEKLY PRODUCTIVITY",
+                color = DarkZenAmber,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                days.forEach { (dayStr, mins) ->
+                    val heightFactor = mins.toFloat() / maxMin.toFloat()
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = if (mins > 0) "${mins}m" else "",
+                            fontSize = 10.sp,
+                            color = DarkZenTextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.6f)
+                                .fillMaxHeight(heightFactor)
+                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                .background(if (mins > 0) DarkZenAmber else DarkZenSurfaceHigh)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = dayStr.take(2),
+                            fontSize = 10.sp,
+                            color = DarkZenTextPrimary
+                        )
+                    }
+                }
+            }
         }
     }
 }
